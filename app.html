@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poolare</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap"></noscript>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAFAF7;
+    --bg-alt: #F3F0E8;
+    --ink: #1A1A18;
+    --ink-mid: #5C5C58;
+    --ink-light: #9A9994;
+    --accent: #1E3A2F;
+    --accent-light: #2D5443;
+    --border: #E2DDD4;
+    --border-light: #EDEAE3;
+    --serif: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+    --danger: #c0392b;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 0 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  .logo-text {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .auth-title {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .auth-subtitle {
+    font-size: 14px;
+    color: var(--ink-mid);
+    margin-bottom: 32px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+
+  label {
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mid);
+  }
+
+  input {
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    padding: 10px 13px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    width: 100%;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+
+  .btn-submit {
+    width: 100%;
+    padding: 14px 36px;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+
+  .btn-submit:hover { background: var(--accent-light); }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .auth-toggle {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 13px;
+    color: var(--ink-mid);
+  }
+
+  .auth-toggle a {
+    color: var(--accent);
+    font-weight: 400;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1px;
+    transition: border-color 0.2s;
+  }
+
+  .auth-toggle a:hover { border-color: var(--accent); }
+
+  .auth-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--danger);
+    font-size: 13px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .auth-back {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    font-size: 13px;
+    color: var(--ink-light);
+    transition: color 0.2s;
+  }
+
+  .auth-back:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<a href="/" class="auth-back">← poolare.eu</a>
+
+<div class="auth-card">
+  <a href="/" class="logo">
+    <img src="favicon.svg" alt="Poolare" style="height:32px;width:32px;">
+    <span class="logo-text">Pool<span>are</span></span>
+  </a>
+
+  <div id="signup-view">
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-subtitle">Start finding group rates in your travel data.</p>
+    <div class="auth-error" id="signup-error"></div>
+    <form id="signup-form">
+      <div class="field"><label for="su-email">Work email</label><input type="email" id="su-email" placeholder="anna@company.com" required></div>
+      <div class="field"><label for="su-pass">Password</label><input type="password" id="su-pass" placeholder="Min. 8 characters" minlength="8" required></div>
+      <button type="submit" class="btn-submit" id="su-btn">Create account →</button>
+    </form>
+    <p class="auth-toggle">Already have an account? <a href="#" id="show-login">Sign in</a></p>
+  </div>
+
+  <div id="login-view" style="display:none;">
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your Poolare account.</p>
+    <div class="auth-error" id="login-error"></div>
+    <form id="login-form">
+      <div class="field"><label for="li-email">Work email</label><input type="email" id="li-email" placeholder="anna@company.com" required></div>
+      <div class="field"><label for="li-pass">Password</label><input type="password" id="li-pass" placeholder="Your password" required></div>
+      <button type="submit" class="btn-submit" id="li-btn">Sign in →</button>
+    </form>
+    <p class="auth-toggle">No account yet? <a href="#" id="show-signup">Create one</a></p>
+  </div>
+
+  <div id="confirm-view" style="display:none;">
+    <h1 class="auth-title">Check your email</h1>
+    <p class="auth-subtitle">We sent a confirmation link to <strong id="confirm-email"></strong>. Click it to activate your account.</p>
+    <p class="auth-toggle"><a href="/">Back to poolare.eu</a></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // TODO: replace with your Supabase project URL and anon key
+  var SUPABASE_URL = 'https://ezahnbsbhfwqvhicckrg.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_-HgnPMlUaN64P9ZXZWaPvQ_eeHPMqFV';
+  var sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // View toggling
+  var signupView = document.getElementById('signup-view');
+  var loginView = document.getElementById('login-view');
+  var confirmView = document.getElementById('confirm-view');
+
+  document.getElementById('show-login').addEventListener('click', function(e) {
+    e.preventDefault();
+    signupView.style.display = 'none';
+    loginView.style.display = 'block';
+  });
+
+  document.getElementById('show-signup').addEventListener('click', function(e) {
+    e.preventDefault();
+    loginView.style.display = 'none';
+    signupView.style.display = 'block';
+  });
+
+  function showError(id, msg) {
+    var el = document.getElementById(id);
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  // Sign up
+  document.getElementById('signup-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('su-btn');
+    var email = document.getElementById('su-email').value;
+    var pass = document.getElementById('su-pass').value;
+    btn.textContent = 'Creating account...';
+    btn.disabled = true;
+    document.getElementById('signup-error').style.display = 'none';
+
+    var result = await sb.auth.signUp({ email: email, password: pass });
+    if (result.error) {
+      showError('signup-error', result.error.message);
+      btn.textContent = 'Create account →';
+      btn.disabled = false;
+      return;
+    }
+
+    document.getElementById('confirm-email').textContent = email;
+    signupView.style.display = 'none';
+    confirmView.style.display = 'block';
+  });
+
+  // Sign in
+  document.getElementById('login-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('li-btn');
+    var email = document.getElementById('li-email').value;
+    var pass = document.getElementById('li-pass').value;
+    btn.textContent = 'Signing in...';
+    btn.disabled = true;
+    document.getElementById('login-error').style.display = 'none';
+
+    var result = await sb.auth.signInWithPassword({ email: email, password: pass });
+    if (result.error) {
+      showError('login-error', result.error.message);
+      btn.textContent = 'Sign in →';
+      btn.disabled = false;
+      return;
+    }
+
+    // TODO: redirect to onboarding or dashboard
+    window.location.hash = '#dashboard';
+  });
+
+  // Handle email confirmation redirect
+  sb.auth.onAuthStateChange(function(event) {
+    if (event === 'SIGNED_IN') {
+      // TODO: redirect to onboarding or dashboard
+      window.location.hash = '#dashboard';
+    }
+  });
+
+  // Show success message if redirected from email confirmation
+  if (window.location.hash === '#confirmed' || window.location.search.includes('type=signup')) {
+    signupView.style.display = 'none';
+    confirmView.style.display = 'none';
+    loginView.style.display = 'block';
+    var msg = document.getElementById('login-error');
+    msg.textContent = 'Email confirmed. Sign in to get started.';
+    msg.style.display = 'block';
+    msg.style.background = '#f0fdf4';
+    msg.style.borderColor = '#bbf7d0';
+    msg.style.color = '#166534';
+  }
+</script>
+</body>
+</html>
