@@ -344,43 +344,121 @@
 
   .s2-title em { font-style: italic; color: var(--accent); }
 
-  .steps {
+  .viz-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
-    background: var(--border-light);
-    border: 1px solid var(--border-light);
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
   }
 
-  .step {
-    background: var(--bg);
-    padding: 40px 34px;
-  }
+  .viz-stage { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .viz-stage.visible { opacity: 1; transform: translateY(0); }
+  .viz-arrow { opacity: 0; transition: opacity 0.4s ease; font-size: 18px; color: var(--ink-light); }
+  .viz-arrow.visible { opacity: 1; }
 
-  .step-n {
-    font-family: var(--serif);
-    font-size: 48px;
-    font-weight: 700;
-    color: var(--border);
-    line-height: 1;
-    margin-bottom: 18px;
+  .viz-label {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--ink-light); margin-bottom: 14px; font-weight: 500;
   }
+  .viz-label--accent { color: var(--accent); }
 
-  .step-t {
-    font-family: var(--serif);
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--ink);
-    margin-bottom: 10px;
-    line-height: 1.2;
-  }
+  .viz-company { margin-bottom: 12px; }
+  .viz-company-name { font-size: 11px; font-weight: 500; color: var(--ink); margin-bottom: 6px; }
 
-  .step-d {
-    font-size: 13.5px;
-    font-weight: 300;
-    color: var(--ink-mid);
-    line-height: 1.75;
+  .viz-booking {
+    background: var(--bg-alt); border: 0.5px solid var(--border);
+    padding: 6px 10px; display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--ink-mid); margin-bottom: 4px;
+    opacity: 0; transform: translateX(-10px); transition: opacity 0.3s ease, transform 0.3s ease;
   }
+  .viz-booking.visible { opacity: 1; transform: translateX(0); }
+  .viz-count { color: var(--ink-light); font-size: 10px; }
+  .viz-price { font-weight: 500; color: var(--ink); }
+  .viz-summary { background: none; border: none; border-top: 0.5px solid var(--border-light); padding-top: 10px; margin-top: 8px; color: var(--ink-light); }
+
+  .viz-cluster-box { border: 1px solid var(--accent); padding: 16px; background: var(--bg); }
+  .viz-result-box { border: 1.5px solid var(--accent); padding: 16px; background: var(--bg); }
+
+  .viz-cluster-city { font-size: 11px; color: var(--ink-light); margin-bottom: 12px; }
+  .viz-result-hotel { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; font-family: var(--serif); }
+
+  .viz-dots { display: flex; gap: 6px; margin-bottom: 6px; }
+  .viz-dots--wrap { flex-wrap: wrap; margin-bottom: 14px; }
+
+  .viz-dot {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 500;
+    opacity: 0; transform: scale(0);
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .viz-dot.visible { opacity: 1; transform: scale(1); }
+  .viz-dot--a { background: #E1F5EE; color: #085041; }
+  .viz-dot--b { background: #E6F1FB; color: #0C447C; }
+  .viz-dot--c { background: #FAEEDA; color: #633806; }
+
+  .viz-detected { font-size: 12px; font-weight: 500; color: var(--accent); margin-top: 8px; }
+  .viz-detected-sub { font-size: 11px; color: var(--ink-light); margin-bottom: 12px; }
+
+  .viz-calls { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .viz-call {
+    background: var(--bg-alt); border: 0.5px solid var(--border);
+    padding: 7px 10px; display: flex; align-items: center; gap: 8px;
+    opacity: 0; transition: opacity 0.3s ease, max-height 0.4s ease, margin 0.4s ease, padding 0.4s ease;
+    max-height: 50px; overflow: hidden;
+  }
+  .viz-call.visible { opacity: 1; }
+  .viz-call.done { opacity: 0.4; }
+  .viz-call.winner { opacity: 1; border-color: var(--accent); }
+  .viz-call.removed { opacity: 0; max-height: 0; margin: 0; padding: 0; }
+  .viz-call-icon { font-size: 13px; position: relative; }
+  .viz-call-name { font-size: 11px; color: var(--ink-mid); flex: 1; }
+  .viz-call-status { font-size: 10px; color: var(--ink-light); }
+
+  @keyframes viz-wave {
+    0%, 40%, 100% { height: 4px; }
+    20% { height: 14px; }
+  }
+  .viz-call-bars { display: flex; align-items: center; gap: 2px; height: 16px; }
+  .viz-call-bars.active::before,
+  .viz-call-bars.active::after,
+  .viz-call-bars.active span { animation: viz-wave 0.8s ease infinite; }
+
+  .viz-code {
+    background: var(--accent); padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px;
+    opacity: 0; transform: scale(0.9); transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .viz-code.visible { opacity: 1; transform: scale(1); }
+  .viz-code-icon { font-size: 14px; }
+  .viz-code-text { font-size: 11px; font-weight: 500; color: #fff; font-family: monospace; letter-spacing: 0.06em; }
+  .viz-code-label { font-size: 10px; color: var(--ink-light); margin-top: 6px; opacity: 0; transition: opacity 0.4s ease; }
+  .viz-code-label.visible { opacity: 1; }
+
+  .viz-applied {
+    background: var(--bg-alt); border: 0.5px solid var(--border);
+    padding: 8px 12px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+    opacity: 0; transform: translateX(-8px); transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .viz-applied.visible { opacity: 1; transform: translateX(0); }
+  .viz-applied-check { font-size: 14px; color: var(--accent); }
+  .viz-applied-status { font-size: 10px; color: var(--ink-light); margin-left: auto; }
+
+  .viz-result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .viz-stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-light); }
+  .viz-stat-val { font-size: 18px; font-weight: 600; color: var(--ink); font-family: var(--serif); }
+  .viz-stat-val--accent { color: var(--accent); }
+  .viz-per-night { font-size: 10px; font-weight: 300; color: var(--ink-light); }
+
+  .viz-saving {
+    border-top: 0.5px solid var(--border-light); padding-top: 10px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    opacity: 0; transition: opacity 0.5s ease;
+  }
+  .viz-saving.visible { opacity: 1; }
+  .viz-saving-val { font-size: 20px; font-weight: 600; color: var(--accent); font-family: var(--serif); }
+
+  .viz-tms { font-size: 10px; color: var(--ink-light); margin-top: 10px; opacity: 0; transition: opacity 0.5s ease; }
+  .viz-tms.visible { opacity: 1; }
 
   /* GPO */
   #s3 { background: var(--accent); }
@@ -909,21 +987,72 @@
   <div class="inner">
     <p class="eyebrow reveal d1">How it works</p>
     <h2 class="s2-title reveal d2">Three steps to lower hotel rates or free upgrades</h2>
-    <div class="steps reveal d3">
-      <div class="step">
-        <div class="step-n">01</div>
-        <h3 class="step-t">Connect your travel system</h3>
-        <p class="step-d">Read-only access to Concur, Cytric, Perk, or others. We pull your booking history, the analysis begins.</p>
-      </div>
-      <div class="step">
-        <div class="step-n">02</div>
-        <h3 class="step-t">We identify demand clusters</h3>
-        <p class="step-d">Our system detects every moment employees were in the same city on overlapping dates, anonymously pooled across companies. These are your untapped group rate opportunities.</p>
-      </div>
-      <div class="step">
-        <div class="step-n">03</div>
-        <h3 class="step-t">Hotels compete for your block</h3>
-        <p class="step-d">We send the demand signal to the hotels in the cluster by either email or AI voice call. They bid against each other. Best rate wins.</p>
+    <div class="viz reveal d3" id="viz">
+      <div class="viz-grid">
+        <div class="viz-stage" id="vs1">
+          <div class="viz-label">Individual bookings</div>
+          <div class="viz-company">
+            <div class="viz-company-name">Company A</div>
+            <div class="viz-booking"><span>Marriott Centrum <span class="viz-count">x2</span></span><span class="viz-price">€205</span></div>
+            <div class="viz-booking"><span>NH City Centre <span class="viz-count">x2</span></span><span class="viz-price">€172</span></div>
+          </div>
+          <div class="viz-company">
+            <div class="viz-company-name">Company B</div>
+            <div class="viz-booking"><span>Park Plaza <span class="viz-count">x2</span></span><span class="viz-price">€183</span></div>
+          </div>
+          <div class="viz-company">
+            <div class="viz-company-name">Company C</div>
+            <div class="viz-booking"><span>DoubleTree <span class="viz-count">x3</span></span><span class="viz-price">€195</span></div>
+          </div>
+          <div class="viz-booking viz-summary">9 people · 4 hotels · avg <strong>€191/n</strong></div>
+        </div>
+
+        <div class="viz-arrow" id="va1">→</div>
+
+        <div class="viz-stage" id="vs2">
+          <div class="viz-label viz-label--accent">Poolare clusters</div>
+          <div class="viz-cluster-box">
+            <div class="viz-cluster-city">Amsterdam · 14-17 May</div>
+            <div class="viz-dots">
+              <span class="viz-dot viz-dot--a">A</span><span class="viz-dot viz-dot--a">A</span><span class="viz-dot viz-dot--a">A</span><span class="viz-dot viz-dot--a">A</span>
+            </div>
+            <div class="viz-dots">
+              <span class="viz-dot viz-dot--b">B</span><span class="viz-dot viz-dot--b">B</span>
+            </div>
+            <div class="viz-dots">
+              <span class="viz-dot viz-dot--c">C</span><span class="viz-dot viz-dot--c">C</span><span class="viz-dot viz-dot--c">C</span>
+            </div>
+            <div class="viz-detected">9 rooms detected</div>
+            <div class="viz-detected-sub">Same city, overlapping dates</div>
+            <div class="viz-calls">
+              <div class="viz-call" id="vc1"><span class="viz-call-icon" id="vp1">📞</span><span class="viz-call-name">Marriott Centrum</span><span class="viz-call-bars" id="vb1"></span><span class="viz-call-status" id="vcs1"></span></div>
+              <div class="viz-call" id="vc2"><span class="viz-call-icon" id="vp2">📞</span><span class="viz-call-name">Kimpton De Witt</span><span class="viz-call-bars" id="vb2"></span><span class="viz-call-status" id="vcs2"></span></div>
+              <div class="viz-call" id="vc3"><span class="viz-call-icon" id="vp3">📞</span><span class="viz-call-name">DoubleTree</span><span class="viz-call-bars" id="vb3"></span><span class="viz-call-status" id="vcs3"></span></div>
+            </div>
+            <div class="viz-code" id="vcode"><span class="viz-code-icon">🎟</span><span class="viz-code-text">POOL-AMS-0517</span></div>
+            <div class="viz-code-label" id="vcodelabel">Best rate wins. Code generated.</div>
+          </div>
+        </div>
+
+        <div class="viz-arrow" id="va2">→</div>
+
+        <div class="viz-stage" id="vs3">
+          <div class="viz-label viz-label--accent">Group rate</div>
+          <div class="viz-result-box">
+            <div class="viz-result-hotel">Kimpton De Witt</div>
+            <div class="viz-cluster-city">Amsterdam · 14-17 May</div>
+            <div class="viz-dots viz-dots--wrap">
+              <span class="viz-dot viz-dot--a viz-dot--r">A</span><span class="viz-dot viz-dot--a viz-dot--r">A</span><span class="viz-dot viz-dot--a viz-dot--r">A</span><span class="viz-dot viz-dot--a viz-dot--r">A</span><span class="viz-dot viz-dot--b viz-dot--r">B</span><span class="viz-dot viz-dot--b viz-dot--r">B</span><span class="viz-dot viz-dot--c viz-dot--r">C</span><span class="viz-dot viz-dot--c viz-dot--r">C</span><span class="viz-dot viz-dot--c viz-dot--r">C</span>
+            </div>
+            <div class="viz-applied" id="vapplied"><span class="viz-applied-check">✓</span><span class="viz-code-text">POOL-AMS-0517</span><span class="viz-applied-status">applied</span></div>
+            <div class="viz-result-stats">
+              <div><div class="viz-stat-label">Rooms</div><div class="viz-stat-val">9</div></div>
+              <div><div class="viz-stat-label">Group rate</div><div class="viz-stat-val viz-stat-val--accent">€149<span class="viz-per-night">/n</span></div></div>
+            </div>
+            <div class="viz-saving" id="vsaving"><div class="viz-stat-label">Saved</div><div class="viz-saving-val" id="vsavingnum">€0</div></div>
+            <div class="viz-tms" id="vtms">Book via your own TMS with the code</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1155,6 +1284,99 @@
   function goTo(i) {
     sections[i].scrollIntoView({ behavior: 'smooth' });
   }
+
+  // Visualization animation
+  const vizEl = document.getElementById('viz');
+  let vizPlayed = false;
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function callHotel(id, rate) {
+    const el = document.getElementById('vc' + id);
+    const status = document.getElementById('vcs' + id);
+    el.classList.add('visible');
+    status.textContent = 'calling...';
+    await delay(1400);
+    status.textContent = '€' + rate + '/n';
+    el.classList.add('done');
+  }
+
+  async function runViz() {
+    if (vizPlayed) return;
+    vizPlayed = true;
+
+    document.getElementById('vs1').classList.add('visible');
+    await delay(300);
+    for (const b of document.querySelectorAll('#vs1 .viz-booking')) {
+      await delay(150);
+      b.classList.add('visible');
+    }
+
+    await delay(600);
+    document.getElementById('va1').classList.add('visible');
+    await delay(400);
+    document.getElementById('vs2').classList.add('visible');
+    await delay(300);
+
+    for (const d of document.querySelectorAll('#vs2 .viz-dot')) {
+      await delay(80);
+      d.classList.add('visible');
+    }
+
+    await delay(500);
+    await callHotel(1, 168);
+    await delay(200);
+    await callHotel(2, 149);
+    await delay(200);
+    await callHotel(3, 159);
+
+    await delay(400);
+    var winner = document.getElementById('vc2');
+    winner.classList.remove('done');
+    winner.classList.add('winner');
+    document.getElementById('vp2').textContent = '✓';
+    document.getElementById('vcs2').style.fontWeight = '500';
+    document.getElementById('vcs2').style.color = 'var(--accent)';
+    document.getElementById('vcs2').textContent = '€149/n ✓';
+
+    await delay(500);
+    document.getElementById('vc1').classList.add('removed');
+    document.getElementById('vc3').classList.add('removed');
+
+    await delay(500);
+    document.getElementById('vcode').classList.add('visible');
+    await delay(200);
+    document.getElementById('vcodelabel').classList.add('visible');
+
+    await delay(600);
+    document.getElementById('va2').classList.add('visible');
+    await delay(400);
+    document.getElementById('vs3').classList.add('visible');
+    await delay(300);
+
+    for (const d of document.querySelectorAll('#vs3 .viz-dot--r')) {
+      await delay(60);
+      d.classList.add('visible');
+    }
+
+    await delay(400);
+    document.getElementById('vapplied').classList.add('visible');
+    await delay(300);
+    document.getElementById('vsaving').classList.add('visible');
+    document.getElementById('vtms').classList.add('visible');
+
+    var count = 0, target = 1134, step = Math.ceil(target / 30);
+    var counter = setInterval(function() {
+      count = Math.min(count + step, target);
+      document.getElementById('vsavingnum').textContent = '€' + count.toLocaleString('nl-NL');
+      if (count >= target) clearInterval(counter);
+    }, 30);
+  }
+
+  var vizObs = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) { if (e.isIntersecting) runViz(); });
+  }, { root: wrap, threshold: 0.3 });
+  vizObs.observe(vizEl);
 </script>
 </body>
 </html>
