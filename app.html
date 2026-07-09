@@ -162,6 +162,16 @@
   }
 
   .auth-back:hover { color: var(--ink); }
+
+  .dash-empty {
+    background: var(--bg-alt);
+    border: 1px solid var(--border);
+    padding: 20px;
+    font-size: 14px;
+    color: var(--ink-mid);
+  }
+
+  .dash-empty strong { color: var(--ink); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -203,6 +213,16 @@
     <p class="auth-subtitle">We sent a confirmation link to <strong id="confirm-email"></strong>. Click it to activate your account.</p>
     <p class="auth-toggle"><a href="index.html">Back to poolare.eu</a></p>
   </div>
+
+  <div id="dashboard-view" style="display:none;">
+    <h1 class="auth-title">You're in</h1>
+    <p class="auth-subtitle">Signed in as <strong id="dash-email"></strong></p>
+    <div class="dash-empty">
+      <p><strong>No travel data connected yet.</strong></p>
+      <p>Next step: connect your travel platform (TravelPerk first) so Poolare can run your free audit. This part is being built right now.</p>
+    </div>
+    <p class="auth-toggle"><a href="#" id="sign-out">Sign out</a></p>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -215,6 +235,15 @@
   var signupView = document.getElementById('signup-view');
   var loginView = document.getElementById('login-view');
   var confirmView = document.getElementById('confirm-view');
+  var dashboardView = document.getElementById('dashboard-view');
+
+  function showDashboard(user) {
+    signupView.style.display = 'none';
+    loginView.style.display = 'none';
+    confirmView.style.display = 'none';
+    document.getElementById('dash-email').textContent = user.email;
+    dashboardView.style.display = 'block';
+  }
 
   document.getElementById('show-login').addEventListener('click', function(e) {
     e.preventDefault();
@@ -275,16 +304,21 @@
       return;
     }
 
-    // TODO: redirect to onboarding or dashboard
-    window.location.hash = '#dashboard';
+    btn.textContent = 'Sign in →';
+    btn.disabled = false;
+    showDashboard(result.data.user);
   });
 
-  // Handle email confirmation redirect
-  sb.auth.onAuthStateChange(function(event) {
-    if (event === 'SIGNED_IN') {
-      // TODO: redirect to onboarding or dashboard
-      window.location.hash = '#dashboard';
-    }
+  // Covers returning visitors with a session and email-confirmation redirects
+  sb.auth.onAuthStateChange(function(event, session) {
+    if (session) showDashboard(session.user);
+  });
+
+  document.getElementById('sign-out').addEventListener('click', async function(e) {
+    e.preventDefault();
+    await sb.auth.signOut();
+    dashboardView.style.display = 'none';
+    loginView.style.display = 'block';
   });
 
   // Show success message if redirected from email confirmation
