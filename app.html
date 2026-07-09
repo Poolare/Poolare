@@ -38,8 +38,6 @@
     line-height: 1.7;
     -webkit-font-smoothing: antialiased;
     display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   a { color: inherit; text-decoration: none; }
@@ -47,7 +45,8 @@
   .auth-card {
     width: 100%;
     max-width: 400px;
-    padding: 0 20px;
+    padding: 48px 20px;
+    margin: auto; /* overflow-safe centering: scrolls instead of clipping */
   }
 
   .logo {
@@ -176,6 +175,94 @@
   .ct-advanced { font-size: 13px; color: var(--ink-mid); margin-bottom: 16px; }
   .ct-advanced summary { cursor: pointer; }
   .ct-hint { font-size: 12px; color: var(--ink-light); margin-top: 12px; }
+
+  /* Savings audit report (styled after the index.html mockup) */
+  .auth-card.wide { max-width: 720px; }
+
+  #report { margin-top: 32px; }
+
+  .report-hdr-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+  }
+
+  .report-name { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .report-period { font-size: 12px; color: var(--ink-light); }
+
+  .report-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .rstat {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 13px 16px;
+  }
+
+  .rstat-val {
+    font-size: 24px;
+    font-weight: 600;
+    font-family: var(--serif);
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .rstat-val.green { color: var(--accent); }
+
+  .rstat-label {
+    font-size: 10.5px;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .rtable-hdr {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+  }
+
+  .rtable-hdr span:last-child { text-align: right; }
+
+  .rrow {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-light);
+    align-items: center;
+  }
+
+  .rrow:last-child { border-bottom: none; }
+  .rr-city { font-size: 14px; color: var(--ink); }
+  .rr-dates { font-size: 11.5px; color: var(--ink-light); margin-top: 1px; }
+  .rr-rooms { font-size: 13px; color: var(--ink-mid); }
+  .rr-save { font-size: 14.5px; font-weight: 600; color: var(--accent); font-family: var(--serif); text-align: right; }
+
+  .report-note {
+    font-size: 11px;
+    color: var(--ink-light);
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 560px) {
+    .report-stats { grid-template-columns: 1fr; }
+    .rtable-hdr { display: none; }
+    .rrow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -249,6 +336,22 @@
       </div>
       <button class="btn-submit" id="sync-btn">Sync travel data</button>
       <p class="auth-toggle"><a href="#" id="reconnect">Update API key or URL</a></p>
+
+      <div id="report" style="display:none;">
+        <div class="report-hdr-row">
+          <span class="report-name">Savings Audit</span>
+          <span class="report-period" id="report-period"></span>
+        </div>
+        <div class="report-stats">
+          <div class="rstat"><div class="rstat-val green" id="r-saving"></div><div class="rstat-label">Unclaimed savings</div></div>
+          <div class="rstat"><div class="rstat-val" id="r-clusters"></div><div class="rstat-label">Clusters found</div></div>
+          <div class="rstat"><div class="rstat-val" id="r-rooms"></div><div class="rstat-label">Moveable rooms</div></div>
+        </div>
+        <div class="rtable-hdr"><span>Location</span><span>Rooms</span><span>Hotels</span><span>Est. saving</span></div>
+        <div id="report-rows"></div>
+        <p class="report-note">Savings estimated at a 15% group rate on clustered spend.</p>
+      </div>
+      <p class="ct-hint" id="report-empty" style="display:none;">No poolable clusters in your travel data yet. Clusters appear when multiple stays land in the same city at the same time.</p>
     </div>
 
     <p class="auth-toggle"><a href="#" id="sign-out">Sign out</a></p>
@@ -289,8 +392,69 @@
       if (conn.last_sync_at) {
         document.getElementById('sync-status').textContent =
           'Last synced ' + new Date(conn.last_sync_at).toLocaleString();
+        runAudit();
       }
     }
+  }
+
+  function fmtDate(d) {
+    return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  function money(n) {
+    return '€' + Math.round(n || 0).toLocaleString('en-GB');
+  }
+
+  async function runAudit() {
+    var res = await sb.rpc('run_audit');
+    if (res.error) return;
+    renderReport(res.data);
+  }
+
+  function renderReport(rep) {
+    var report = document.getElementById('report');
+    var empty = document.getElementById('report-empty');
+    if (!rep || !rep.clusters_found) {
+      report.style.display = 'none';
+      empty.style.display = rep ? 'block' : 'none';
+      return;
+    }
+    empty.style.display = 'none';
+    document.querySelector('.auth-card').classList.add('wide');
+    document.getElementById('r-saving').textContent = money(rep.total_saving_eur);
+    document.getElementById('r-clusters').textContent = rep.clusters_found;
+    document.getElementById('r-rooms').textContent = rep.moveable_rooms;
+    document.getElementById('report-period').textContent =
+      fmtDate(rep.period_start) + ' – ' + fmtDate(rep.period_end) +
+      ' · ' + rep.total_bookings + ' bookings';
+
+    var rows = document.getElementById('report-rows');
+    rows.innerHTML = '';
+    rep.clusters.forEach(function(c) {
+      var row = document.createElement('div');
+      row.className = 'rrow';
+      var loc = document.createElement('div');
+      var city = document.createElement('div');
+      city.className = 'rr-city';
+      city.textContent = c.city;
+      var dates = document.createElement('div');
+      dates.className = 'rr-dates';
+      dates.textContent = fmtDate(c.date_start) + ' – ' + fmtDate(c.date_end);
+      loc.appendChild(city);
+      loc.appendChild(dates);
+      var rooms = document.createElement('div');
+      rooms.className = 'rr-rooms';
+      rooms.textContent = c.rooms + ' rooms';
+      var hotels = document.createElement('div');
+      hotels.className = 'rr-rooms';
+      hotels.textContent = c.hotels + ' hotel' + (c.hotels === 1 ? '' : 's');
+      var save = document.createElement('div');
+      save.className = 'rr-save';
+      save.textContent = money(c.saving_eur);
+      row.append(loc, rooms, hotels, save);
+      rows.appendChild(row);
+    });
+    report.style.display = 'block';
   }
 
   async function runSync() {
@@ -313,6 +477,7 @@
     }
     var s = res.data.stats;
     status.textContent = 'Synced ' + s.trips + ' trips and ' + s.invoice_lines + ' invoice lines.';
+    runAudit();
   }
 
   document.getElementById('connect-form').addEventListener('submit', async function(e) {
