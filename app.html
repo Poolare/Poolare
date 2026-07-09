@@ -172,6 +172,10 @@
   }
 
   .dash-empty strong { color: var(--ink); font-weight: 500; }
+
+  .ct-advanced { font-size: 13px; color: var(--ink-mid); margin-bottom: 16px; }
+  .ct-advanced summary { cursor: pointer; }
+  .ct-hint { font-size: 12px; color: var(--ink-light); margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -217,10 +221,34 @@
   <div id="dashboard-view" style="display:none;">
     <h1 class="auth-title">You're in</h1>
     <p class="auth-subtitle">Signed in as <strong id="dash-email"></strong></p>
-    <div class="dash-empty">
-      <p><strong>No travel data connected yet.</strong></p>
-      <p>Next step: connect your travel platform (TravelPerk first) so Poolare can run your free audit. This part is being built right now.</p>
+
+    <div id="connect-tms">
+      <div class="auth-error" id="connect-error"></div>
+      <form id="connect-form">
+        <div class="field">
+          <label for="ct-key">TravelPerk API key</label>
+          <input type="password" id="ct-key" placeholder="Your TravelPerk API key" required>
+        </div>
+        <details class="ct-advanced">
+          <summary>Using a sandbox account?</summary>
+          <div class="field" style="margin-top:12px;">
+            <label for="ct-url">API base URL</label>
+            <input type="url" id="ct-url" placeholder="https://api.travelperk.com">
+          </div>
+        </details>
+        <button type="submit" class="btn-submit" id="ct-btn">Connect TravelPerk →</button>
+      </form>
+      <p class="ct-hint">Find your API key in TravelPerk under Company settings, Integrations, API.</p>
     </div>
+
+    <div id="connected-tms" style="display:none;">
+      <div class="dash-empty">
+        <p><strong>TravelPerk connected.</strong></p>
+        <p id="sync-status">Not synced yet.</p>
+      </div>
+      <button class="btn-submit" id="sync-btn">Sync travel data</button>
+    </div>
+
     <p class="auth-toggle"><a href="#" id="sign-out">Sign out</a></p>
   </div>
 </div>
@@ -243,7 +271,81 @@
     confirmView.style.display = 'none';
     document.getElementById('dash-email').textContent = user.email;
     dashboardView.style.display = 'block';
+    loadConnection();
   }
+
+  var connectionId = null;
+
+  async function loadConnection() {
+    var res = await sb.from('tms_connections')
+      .select('id,last_sync_at').eq('provider', 'perk').maybeSingle();
+    var conn = res.data;
+    document.getElementById('connect-tms').style.display = conn ? 'none' : 'block';
+    document.getElementById('connected-tms').style.display = conn ? 'block' : 'none';
+    if (conn) {
+      connectionId = conn.id;
+      if (conn.last_sync_at) {
+        document.getElementById('sync-status').textContent =
+          'Last synced ' + new Date(conn.last_sync_at).toLocaleString();
+      }
+    }
+  }
+
+  async function runSync() {
+    var btn = document.getElementById('sync-btn');
+    var status = document.getElementById('sync-status');
+    btn.textContent = 'Syncing...';
+    btn.disabled = true;
+    status.textContent = 'Fetching your trips and invoices from TravelPerk...';
+
+    var res = await sb.functions.invoke('ingest-perk', {
+      body: { tms_connection_id: connectionId }
+    });
+
+    btn.textContent = 'Sync travel data';
+    btn.disabled = false;
+
+    if (res.error) {
+      status.textContent = 'Sync failed. Try again in a minute.';
+      return;
+    }
+    var s = res.data.stats;
+    status.textContent = 'Synced ' + s.trips + ' trips and ' + s.invoice_lines + ' invoice lines.';
+  }
+
+  document.getElementById('connect-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('ct-btn');
+    btn.textContent = 'Checking key...';
+    btn.disabled = true;
+    document.getElementById('connect-error').style.display = 'none';
+
+    var body = { provider: 'perk', api_key: document.getElementById('ct-key').value };
+    var baseUrl = document.getElementById('ct-url').value;
+    if (baseUrl) body.base_url = baseUrl;
+
+    var res = await sb.functions.invoke('connect-tms', { body: body });
+
+    btn.textContent = 'Connect TravelPerk →';
+    btn.disabled = false;
+
+    if (res.error) {
+      var msg = 'Could not connect. Try again.';
+      try {
+        var detail = await res.error.context.json();
+        if (detail.error) msg = detail.error;
+      } catch (_) {}
+      showError('connect-error', msg);
+      return;
+    }
+
+    connectionId = res.data.connection_id;
+    document.getElementById('connect-tms').style.display = 'none';
+    document.getElementById('connected-tms').style.display = 'block';
+    runSync();
+  });
+
+  document.getElementById('sync-btn').addEventListener('click', runSync);
 
   document.getElementById('show-login').addEventListener('click', function(e) {
     e.preventDefault();
