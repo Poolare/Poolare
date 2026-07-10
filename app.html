@@ -260,9 +260,42 @@
 
   @media (max-width: 560px) {
     .report-stats { grid-template-columns: 1fr; }
-    .rtable-hdr { display: none; }
+    .rtable-hdr, .btable-hdr { display: none; }
     .rrow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .brow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
   }
+
+  .subtle-link {
+    color: var(--ink-light);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .subtle-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  #bookings { margin-top: 32px; }
+
+  .btable-hdr {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+  }
+
+  .brow {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-light);
+    align-items: center;
+  }
+
+  .brow:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -327,8 +360,15 @@
   </div>
 
   <div id="dashboard-view" style="display:none;">
-    <h1 class="auth-title">You're in</h1>
-    <p class="auth-subtitle">Signed in as <strong id="dash-email"></strong></p>
+    <h1 class="auth-title" id="dash-title">Dashboard</h1>
+    <p class="auth-subtitle">Savings dashboard · Signed in as <strong id="dash-email"></strong> · <a href="#" id="rename-company" class="subtle-link">Rename</a></p>
+    <form id="rename-form" style="display:none;margin-bottom:24px;">
+      <div class="field">
+        <label for="rn-name">Company name</label>
+        <input type="text" id="rn-name" maxlength="80" required>
+      </div>
+      <button type="submit" class="btn-submit" id="rn-btn">Save name</button>
+    </form>
 
     <div id="connect-tms">
       <div class="auth-error" id="connect-error"></div>
@@ -373,6 +413,15 @@
         <p class="report-note">Savings estimated at a 15% group rate on clustered spend.</p>
       </div>
       <p class="ct-hint" id="report-empty" style="display:none;">No poolable clusters in your travel data yet. Clusters appear when multiple stays land in the same city at the same time.</p>
+
+      <div id="bookings" style="display:none;">
+        <div class="report-hdr-row">
+          <span class="report-name">Your bookings</span>
+          <span class="report-period" id="bookings-count"></span>
+        </div>
+        <div class="btable-hdr"><span>Trip</span><span>Location</span><span>Dates</span></div>
+        <div id="bookings-rows"></div>
+      </div>
     </div>
 
     <p class="auth-toggle"><a href="#" id="sign-out">Sign out</a></p>
@@ -402,9 +451,39 @@
   function showDashboard(user) {
     hideAuthViews();
     document.getElementById('dash-email').textContent = user.email;
+    document.querySelector('.logo').style.display = 'none';
     dashboardView.style.display = 'block';
+    loadCompany();
     loadConnection();
   }
+
+  async function loadCompany() {
+    var res = await sb.from('companies').select('name').maybeSingle();
+    if (res.data && res.data.name) {
+      document.getElementById('dash-title').textContent = res.data.name;
+    }
+  }
+
+  document.getElementById('rename-company').addEventListener('click', function(e) {
+    e.preventDefault();
+    var form = document.getElementById('rename-form');
+    document.getElementById('rn-name').value = document.getElementById('dash-title').textContent;
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.getElementById('rename-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var name = document.getElementById('rn-name').value.trim();
+    if (!name) return;
+    var btn = document.getElementById('rn-btn');
+    btn.disabled = true;
+    var res = await sb.rpc('rename_company', { new_name: name });
+    btn.disabled = false;
+    if (!res.error) {
+      document.getElementById('dash-title').textContent = name;
+      document.getElementById('rename-form').style.display = 'none';
+    }
+  });
 
   var connectionId = null;
 
@@ -420,8 +499,48 @@
         document.getElementById('sync-status').textContent =
           'Last synced ' + new Date(conn.last_sync_at).toLocaleString();
         runAudit();
+        loadBookings();
       }
     }
+  }
+
+  async function loadBookings() {
+    var res = await sb.from('trips')
+      .select('trip_name,start_dt,end_dt,end_location_name,status')
+      .order('start_dt', { ascending: false })
+      .limit(20);
+    var trips = res.data || [];
+    var section = document.getElementById('bookings');
+    if (!trips.length) {
+      section.style.display = 'none';
+      return;
+    }
+    document.getElementById('bookings-count').textContent =
+      trips.length + ' synced trip' + (trips.length === 1 ? '' : 's');
+    var rows = document.getElementById('bookings-rows');
+    rows.innerHTML = '';
+    trips.forEach(function(t) {
+      var row = document.createElement('div');
+      row.className = 'brow';
+      var name = document.createElement('div');
+      name.className = 'rr-city';
+      name.textContent = t.trip_name || 'Untitled trip';
+      if (t.status === 'canceled' || t.status === 'cancelled') {
+        var tag = document.createElement('span');
+        tag.className = 'rr-dates';
+        tag.textContent = ' (cancelled)';
+        name.appendChild(tag);
+      }
+      var loc = document.createElement('div');
+      loc.className = 'rr-rooms';
+      loc.textContent = t.end_location_name || '—';
+      var dates = document.createElement('div');
+      dates.className = 'rr-rooms';
+      dates.textContent = fmtDate(t.start_dt) + ' – ' + fmtDate(t.end_dt);
+      row.append(name, loc, dates);
+      rows.appendChild(row);
+    });
+    section.style.display = 'block';
   }
 
   function fmtDate(d) {
@@ -687,6 +806,7 @@
     e.preventDefault();
     await sb.auth.signOut();
     dashboardView.style.display = 'none';
+    document.querySelector('.logo').style.display = 'flex';
     loginView.style.display = 'block';
   });
 
