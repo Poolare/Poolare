@@ -296,7 +296,28 @@
       <div class="field"><label for="li-pass">Password</label><input type="password" id="li-pass" placeholder="Your password" required></div>
       <button type="submit" class="btn-submit" id="li-btn">Sign in →</button>
     </form>
-    <p class="auth-toggle">No account yet? <a href="#" id="show-signup">Create one</a></p>
+    <p class="auth-toggle">No account yet? <a href="#" id="show-signup">Create one</a> · <a href="#" id="show-reset">Forgot password?</a></p>
+  </div>
+
+  <div id="reset-view" style="display:none;">
+    <h1 class="auth-title">Reset your password</h1>
+    <p class="auth-subtitle">We'll email you a link to set a new one.</p>
+    <div class="auth-error" id="reset-error"></div>
+    <form id="reset-form">
+      <div class="field"><label for="re-email">Work email</label><input type="email" id="re-email" placeholder="anna@company.com" required></div>
+      <button type="submit" class="btn-submit" id="re-btn">Send reset link →</button>
+    </form>
+    <p class="auth-toggle"><a href="#" id="reset-back">Back to sign in</a></p>
+  </div>
+
+  <div id="newpass-view" style="display:none;">
+    <h1 class="auth-title">Set a new password</h1>
+    <p class="auth-subtitle">Choose a new password for your account.</p>
+    <div class="auth-error" id="newpass-error"></div>
+    <form id="newpass-form">
+      <div class="field"><label for="np-pass">New password</label><input type="password" id="np-pass" placeholder="Min. 8 characters" minlength="8" required></div>
+      <button type="submit" class="btn-submit" id="np-btn">Save password →</button>
+    </form>
   </div>
 
   <div id="confirm-view" style="display:none;">
@@ -368,12 +389,18 @@
   var signupView = document.getElementById('signup-view');
   var loginView = document.getElementById('login-view');
   var confirmView = document.getElementById('confirm-view');
+  var resetView = document.getElementById('reset-view');
+  var newpassView = document.getElementById('newpass-view');
   var dashboardView = document.getElementById('dashboard-view');
 
+  function hideAuthViews() {
+    [signupView, loginView, confirmView, resetView, newpassView].forEach(function(v) {
+      v.style.display = 'none';
+    });
+  }
+
   function showDashboard(user) {
-    signupView.style.display = 'none';
-    loginView.style.display = 'none';
-    confirmView.style.display = 'none';
+    hideAuthViews();
     document.getElementById('dash-email').textContent = user.email;
     dashboardView.style.display = 'block';
     loadConnection();
@@ -584,9 +611,76 @@
     showDashboard(result.data.user);
   });
 
-  // Covers returning visitors with a session and email-confirmation redirects
+  // Covers returning visitors with a session and email-confirmation redirects.
+  // recoveryMode: user arrived via a password-reset link; hold the dashboard
+  // until they've saved a new password.
+  var recoveryMode = false;
+
   sb.auth.onAuthStateChange(function(event, session) {
-    if (session) showDashboard(session.user);
+    if (event === 'PASSWORD_RECOVERY') {
+      recoveryMode = true;
+      hideAuthViews();
+      dashboardView.style.display = 'none';
+      newpassView.style.display = 'block';
+      return;
+    }
+    if (session && !recoveryMode) showDashboard(session.user);
+  });
+
+  document.getElementById('show-reset').addEventListener('click', function(e) {
+    e.preventDefault();
+    loginView.style.display = 'none';
+    resetView.style.display = 'block';
+  });
+
+  document.getElementById('reset-back').addEventListener('click', function(e) {
+    e.preventDefault();
+    resetView.style.display = 'none';
+    loginView.style.display = 'block';
+  });
+
+  document.getElementById('reset-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('re-btn');
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+
+    await sb.auth.resetPasswordForEmail(document.getElementById('re-email').value, {
+      redirectTo: 'https://poolare.eu/app.html'
+    });
+
+    // Same message whether the account exists or not, on purpose
+    var msg = document.getElementById('reset-error');
+    msg.textContent = 'If an account exists for that email, a reset link is on its way.';
+    msg.style.display = 'block';
+    msg.style.background = '#f0fdf4';
+    msg.style.borderColor = '#bbf7d0';
+    msg.style.color = '#166534';
+    btn.textContent = 'Send reset link →';
+    btn.disabled = false;
+  });
+
+  document.getElementById('newpass-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('np-btn');
+    btn.textContent = 'Saving...';
+    btn.disabled = true;
+    document.getElementById('newpass-error').style.display = 'none';
+
+    var res = await sb.auth.updateUser({
+      password: document.getElementById('np-pass').value
+    });
+
+    btn.textContent = 'Save password →';
+    btn.disabled = false;
+
+    if (res.error) {
+      showError('newpass-error', res.error.message);
+      return;
+    }
+
+    recoveryMode = false;
+    showDashboard(res.data.user);
   });
 
   document.getElementById('sign-out').addEventListener('click', async function(e) {
